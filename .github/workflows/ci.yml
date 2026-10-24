@@ -38,4 +38,6 @@ jobs:
         if: matrix.deps == 'highest'
       - run: vendor/bin/rector process --dry-run
         if: matrix.deps == 'highest'
-      - run: vendor/bin/phpunit
+      # На минимальных версиях старые сторонние пакеты дают deprecation и risky на свежем PHP —
+      # проверяем, что тесты проходят, а строгий режим оставляем для highest
+      - run: vendor/bin/phpunit ${{ matrix.deps == 'lowest' && '--do-not-fail-on-deprecation --do-not-fail-on-risky' || '' }}
