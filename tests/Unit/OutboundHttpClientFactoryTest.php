@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Paulmixxx\OutboundHttp\Tests\Unit;
+
+use GuzzleHttp\Client;
+use Paulmixxx\OutboundHttp\OutboundHttpClientFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\UriInterface;
+
+final class OutboundHttpClientFactoryTest extends TestCase
+{
+    public function testUsesConfiguredProxy(): void
+    {
+        $client = new OutboundHttpClientFactory('socks5h://proxy:1080')->create('https://api.example.com/', 5, httpErrors: false);
+
+        self::assertInstanceOf(Client::class, $client);
+        self::assertSame('socks5h://proxy:1080', $client->getConfig('proxy'));
+        self::assertSame(5, $client->getConfig('timeout'));
+        self::assertFalse($client->getConfig('http_errors'));
+        $baseUri = $client->getConfig('base_uri');
+        self::assertInstanceOf(UriInterface::class, $baseUri);
+        self::assertSame('https://api.example.com/', (string) $baseUri);
+    }
+
+    public function testWithoutProxyGoesDirect(): void
+    {
+        $client = new OutboundHttpClientFactory()->create('https://api.example.com/', 5);
+
+        self::assertInstanceOf(Client::class, $client);
+        self::assertTrue($client->getConfig('http_errors'));
+        self::assertNotSame('socks5h://proxy:1080', $client->getConfig('proxy'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidProxies(): iterable
+    {
+        yield 'без схемы' => ['proxy:3128'];
+        yield 'неизвестная схема' => ['ftp://proxy:21'];
+        yield 'без хоста' => ['http://'];
+    }
+
+    #[DataProvider('invalidProxies')]
+    public function testRejectsInvalidProxy(string $proxy): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new OutboundHttpClientFactory($proxy);
+    }
+}
