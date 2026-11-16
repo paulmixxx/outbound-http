@@ -11,6 +11,8 @@ use Webmozart\Assert\Assert;
 /**
  * Клиенты для запросов во внешние сервисы. Если задан прокси, все они идут через него:
  * например, когда у контейнеров нет прямого выхода в интернет.
+ *
+ * @phpstan-type ClientOptions array{connect_timeout?: int|float, decode_content?: bool, headers?: array<string, string>, proxy?: string, timeout?: int|float, base_uri?: string, http_errors?: bool}
  */
 final readonly class OutboundHttpClientFactory
 {
@@ -23,10 +25,13 @@ final readonly class OutboundHttpClientFactory
         }
     }
 
-    /** @param bool $httpErrors false — ответы 4xx/5xx возвращаются, а не бросают исключение */
-    public function create(string $baseUri, int $timeoutSeconds, bool $httpErrors = true): ClientInterface
+    /**
+     * @param bool          $httpErrors false — ответы 4xx/5xx возвращаются, а не бросают исключение
+     * @param ClientOptions $options    Дополнительные настройки Guzzle; явные аргументы и прокси фабрики имеют приоритет
+     */
+    public function create(string $baseUri, int $timeoutSeconds, bool $httpErrors = true, array $options = []): ClientInterface
     {
-        $options = ['base_uri' => $baseUri, 'timeout' => $timeoutSeconds, 'http_errors' => $httpErrors];
+        $options = [...$options, 'base_uri' => $baseUri, 'timeout' => $timeoutSeconds, 'http_errors' => $httpErrors];
         if ('' !== $this->proxy) {
             $options['proxy'] = $this->proxy;
         }
