@@ -12,6 +12,24 @@ use Psr\Http\Message\UriInterface;
 
 final class OutboundHttpClientFactoryTest extends TestCase
 {
+    public function testPreservesTransportOptionsAndConfiguredProxy(): void
+    {
+        $client = new OutboundHttpClientFactory('socks5h://proxy:1080')->create('https://example.com/', 30, options: [
+            'connect_timeout' => 10,
+            'decode_content' => true,
+            'headers' => ['User-Agent' => 'test-agent', 'Accept-Language' => 'ru-RU'],
+            'proxy' => 'http://other-proxy:3128',
+            'timeout' => 99,
+        ]);
+
+        self::assertInstanceOf(Client::class, $client);
+        self::assertSame(10, $client->getConfig('connect_timeout'));
+        self::assertTrue($client->getConfig('decode_content'));
+        self::assertSame(['User-Agent' => 'test-agent', 'Accept-Language' => 'ru-RU'], $client->getConfig('headers'));
+        self::assertSame('socks5h://proxy:1080', $client->getConfig('proxy'));
+        self::assertSame(30, $client->getConfig('timeout'));
+    }
+
     public function testUsesConfiguredProxy(): void
     {
         $client = new OutboundHttpClientFactory('socks5h://proxy:1080')->create('https://api.example.com/', 5, httpErrors: false);

@@ -40,6 +40,15 @@ final readonly class TelegramBotApi
 
 `httpErrors: false` — ответы 4xx/5xx возвращаются, а не бросают исключение. Неверный формат прокси падает уже при создании фабрики, а не на первом запросе.
 
+Четвёртый аргумент `options` принимает дополнительные настройки Guzzle: `connect_timeout`,
+`headers`, `decode_content` и `proxy`. Например:
+
+```php
+$httpClients->create('', 30, options: ['connect_timeout' => 10, 'headers' => ['User-Agent' => 'MyApp']]);
+```
+
+`baseUri`, `timeoutSeconds`, `httpErrors` и непустой прокси фабрики имеют приоритет над `options`.
+
 ## Разработка
 
 ```bash
