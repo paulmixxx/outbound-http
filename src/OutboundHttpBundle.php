@@ -10,6 +10,8 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Webmozart\Assert\Assert;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+
 final class OutboundHttpBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'paulmixxx_outbound_http';
@@ -30,8 +32,11 @@ final class OutboundHttpBundle extends AbstractBundle
     {
         Assert::string($config['proxy']);
 
-        $container->services()
-            ->set(OutboundHttpClientFactory::class)
+        $services = $container->services();
+        $services->set(StaticProxyProvider::class)
             ->arg('$proxy', $config['proxy']);
+        $services->alias(ProxyProvider::class, StaticProxyProvider::class);
+        $services->set(OutboundHttpClientFactory::class)
+            ->arg('$provider', service(ProxyProvider::class));
     }
 }

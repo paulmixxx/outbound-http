@@ -55,3 +55,17 @@ $httpClients->create('', 30, options: ['connect_timeout' => 10, 'headers' => ['U
 make install   # composer install в контейнере
 make check     # composer validate, php-cs-fixer, phpstan (level 9), rector, phpunit
 ```
+
+## Выбор прокси для каждого запроса
+
+Чтобы выбирать адрес в приложении, реализуйте `Paulmixxx\OutboundHttp\ProxyProvider`
+и зарегистрируйте реализацию в Symfony:
+
+```yaml
+services:
+    Paulmixxx\OutboundHttp\ProxyProvider: '@App\Http\RotatingProxyProvider'
+```
+
+Метод `proxyFor(RequestInterface $request): ?string` получает исходящий PSR-7 запрос.
+Верните URI прокси или `null` для прямого соединения. Без переопределения сервис
+`StaticProxyProvider` использует прежнюю настройку `paulmixxx_outbound_http.proxy`.

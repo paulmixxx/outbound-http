@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Paulmixxx\OutboundHttp\Tests\Unit;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response;
 use Paulmixxx\OutboundHttp\OutboundHttpClientFactory;
+use Paulmixxx\OutboundHttp\ProxyProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\UriInterface;
 
 final class OutboundHttpClientFactoryTest extends TestCase
@@ -50,6 +54,24 @@ final class OutboundHttpClientFactoryTest extends TestCase
         self::assertInstanceOf(Client::class, $client);
         self::assertTrue($client->getConfig('http_errors'));
         self::assertNotSame('socks5h://proxy:1080', $client->getConfig('proxy'));
+    }
+
+    public function testChoosesProxyForEachRequest(): void
+    {
+        $provider = $this->createMock(ProxyProvider::class);
+        $provider->expects(self::exactly(3))->method('proxyFor')
+            ->willReturnCallback(static fn (RequestInterface $request): ?string => match ($request->getUri()->getPath()) {
+                '/one' => 'http://first:3128',
+                '/two' => 'http://second:3128',
+                default => null,
+            });
+        $transport = new MockHandler([new Response(), new Response(), new Response()]);
+        $client = new OutboundHttpClientFactory(provider: $provider)->create('https://example.com/', 5, options: ['handler' => $transport]);
+
+        foreach (['one' => 'http://first:3128', 'two' => 'http://second:3128', 'direct' => ''] as $path => $expected) {
+            $client->request('GET', $path);
+            self::assertSame($expected, $transport->getLastOptions()['proxy']);
+        }
     }
 
     /** @return iterable<string, array{string}> */
